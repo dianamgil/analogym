@@ -23,12 +23,14 @@ pnpm-debug.log*
 # jetbrains setting folder
 .idea/
 
-# env 
-.env
+# vars entornos
+.dev.vars
+.env.*
 
 # IAs
-.CLAUDE
-.AGENTS
+.CLAUDE.md
+.AGENTS.md
 
 #DOCS
-.ARCHITECTURE
+.docs/
+
