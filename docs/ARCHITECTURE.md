@@ -59,25 +59,40 @@ Petición: `{ termino, tono?, turnstileToken }`.
 7. **Simplicidad:** `fetch` nativo antes que SDKs; sin dependencias innecesarias.
 
 ## 8. Convenciones de git
-<!-- Pendiente de definir: nombres de ramas y formato de commits. -->
+- Ramas: main siempre desplegable. Una rama por subtarea: feat/1.1-cloudflare-adapter, fix/form-counter, docs/phases.
+- Commits: Conventional Commits en inglés, una sola línea con formato type(file/scope): description en imperativo, donde file es el archivo o módulo afectado: feat(schemas): add Zod input schema, fix(form): correct 0/100 counter, docs(checkpoint): update current task, chore(wrangler): configure KV binding.
+- Flujo: rama → commits pequeños → PR a main → revisión → merge (squash).
+- Nunca: git push --force a main, ni subir .dev.vars o .env.
 
 ## 9. Fases de desarrollo
 
-### Fase 1 · Librerías y entorno
-- 1.1 Configuración base: Astro + Tailwind v4, `.env` y `.gitignore` para la API key, adaptador de servidor para habilitar rutas API.
-- 1.2 Esquemas Zod (`src/lib/schemas/analogy.ts`): entrada (término de 2 a 100 caracteres, tono opcional) y salida de la IA (título, analogía, explicación, por qué funciona).
+### Fase 1 · Base y despliegue
+- 1.1 Adaptador `@astrojs/cloudflare`, `wrangler.jsonc`, `.dev.vars` y `.gitignore` completo.
+- 1.2 Importar `global.css` en un layout base y comprobar que Tailwind v4 se aplica.
+- 1.3 Primer despliegue de prueba en Cloudflare (página vacía) conectado a GitHub.
 
-### Fase 2 · Interfaz mobile-first con datos mock
-- 2.1 Layout y `src/pages/index.astro`: estructura responsive, cero JS innecesario.
-- 2.2 Formulario: validación en tiempo real, contador 0/100, selector de tono y estados.
-- 2.3 Tarjeta de analogía con datos mock, con renderizado seguro (`{variable}`).
+### Fase 2 · Frontend mobile-first
+- 2.1 Layout y `src/pages/index.astro` prerenderizada, responsive y sin JS innecesario.
+- 2.2 Formulario: `maxlength="100"`, contador 0/100, selector de tono y estados (inactivo, cargando, error).
+- 2.3 Validación en cliente, solo para UX.
+- 2.4 Tarjeta de analogía con datos mock y renderizado seguro (`{variable}`).
 
-### Fase 3 · Motor de IA desacoplado (`src/lib/ai/`)
-- 3.1 Valorar modelos gratuitos u open source (OpenRouter, Groq, Ollama…).
-- 3.2 Servicio `generateAnalogy.ts`: salida JSON validada con Zod y prompt de sistema aislado.
-- 3.3 Endpoint `src/pages/api/analogia.ts`: valida con Zod, invoca `generateAnalogy()` y devuelve JSON limpio.
-- 3.4 Integración real frontend-backend y prueba de extremo a extremo.
+### Fase 3 · Validación con Zod
+- 3.1 `src/lib/schemas/analogy.ts`: entrada (término 2–100, tono opcional, `turnstileToken`).
+- 3.2 Esquema de salida del LLM (`titulo`, `analogia`, `explicacion`, `porQueFunciona`).
 
-### Fase 4 · Blindaje, rendimiento y despliegue
-- 4.1 Control de costes y abuso: Turnstile, rate limit por IP, caché y `max_tokens`.
-- 4.2 Auditoría final: `astro build`, ESLint, Prettier, Lighthouse, revisión de fugas de variables de entorno y actualización de la documentación.
+### Fase 4 · API con LLM simulado
+- 4.1 `src/pages/api/analogia.ts` como controlador fino: valida con Zod y llama a `generateAnalogy()`.
+- 4.2 `generateAnalogy()` devuelve un mock que cumple el esquema de salida.
+- 4.3 Integración frontend-backend de extremo a extremo con el mock.
+
+### Fase 5 · Modelo real
+- 5.1 Elegir el proveedor (Groq, OpenRouter, Workers AI…).
+- 5.2 Prompt de sistema con el término aislado en `<termino>`, salida JSON, `max_tokens: 200` y timeout de 15 s.
+- 5.3 Sustituir el mock por la llamada real con `fetch` nativo y validar la salida con Zod.
+
+### Fase 6 · Protección y producción
+- 6.1 Turnstile verificado en el servidor.
+- 6.2 Rate limit de 3 peticiones al día por IP en KV.
+- 6.3 Saneado de la entrada y caché `cache:<termino_normalizado>` en KV.
+- 6.4 Secretos en Cloudflare, CSP, auditoría de Lighthouse y despliegue final.
